@@ -1,0 +1,23 @@
+// Kétszárnyú, lengő ajtók: a zombik, a játékos és a kutya lökik ki őket
+import {THREE,V,PI,sin,cos,abs,min,max,hypot,clamp,damp,rnd,random} from './core.js';
+import {Builder,surface,M as M_} from './world.js';import {play} from './audio.js';
+const W=.875,box=(a,b,c)=>new THREE.BoxGeometry(a,b,c),cyl=(r,h)=>new THREE.CylinderGeometry(r,r,h,12);
+/* egy szárny: a zsanér az origóban, a lap +x felé nyúlik */
+export function leaf(B=new Builder(),m=null){const P=0x9db4a4,Q=0x7f9a8a,w=W,M=(...a)=>m?m.clone().multiply(M_(...a)):M_(...a);B.add('smooth',box(w,2.16,.038),M(w/2,1.12,0),P,{dirt:.5});
+  for(const s of[1,-1]){const z=s*.021;for(const[x,y,a,b]of[[.055,1.12,.11,2.16],[w-.055,1.12,.11,2.16],[w/2,2.14,w,.12],[w/2,.13,w,.18],[w/2,1.02,w,.10]])B.add('smooth',box(a,b,.010),M(x,y,z),Q,{dirt:.4});
+    B.add('dark',box(w-.14,.24,.006),M(w/2,.31,z*1.12),0x8d9294);B.add('dark',box(.34,.66,.014),M(w/2,1.58,z),0x3c4644);B.add('glass',box(.27,.59,.018),M(w/2,1.58,z),0x1a2624);for(let i=-2;i<=2;i++)B.add('dark',box(.0022,.59,.0195),M(w/2+i*.045,1.58,z),0x50585a);for(let i=-5;i<=5;i++)B.add('dark',box(.27,.0022,.0195),M(w/2,1.58+i*.052,z),0x50585a);
+    B.add('dark',box(.075,.30,.006),M(w-.075,1.10,z*1.3),0xb4b2a4);B.add('dark',cyl(.0115,.24),M(w-.075,1.10,z*2.9),0xb8b6a8);for(const y of[.99,1.21])B.add('dark',cyl(.008,.05).rotateX(PI/2),M(w-.075,y,z*2.0),0xb8b6a8)}
+  for(const y of[.30,1.12,1.94])B.add('dark',cyl(.017,.12),M(0,y,0),0x6a6c68);return B}
+export class Doors{
+  /* specs: [{x,z,r,jambs:[-1|1…]}], keep: téglalapok, ahová nem nyílhat */
+  constructor(w,specs,keep=[]){this.w=w;this.L=[];const used=[];const hit=(x,z,own)=>{for(const b of w.boxes){const e=b.h>=3?.025:.09;if(x>b.x0-e&&x<b.x1+e&&z>b.z0-e&&z<b.z1+e)return true}for(const p of w.posts)if(hypot(x-p.x,z-p.z)<p.r+.10)return true;for(const b of w.barrels)if(hypot(x-b.x,z-b.z)<.46)return true;for(const k of keep)if(x>k[0]-.1&&x<k[2]+.1&&z>k[1]-.1&&z<k[3]+.1)return true;for(const u of used)if(u.o!==own&&hypot(x-u.x,z-u.z)<.10)return true;return false};
+    /* ajtó csak oda kerül, ahol a két szárny pontosan kitölti a keretet: a széles átjárók nyitva maradnak */
+    for(const d of specs){if(d.jambs.length<2)continue;const n0=this.L.length,u0=used.length;for(const j of d.jambs){const c=cos(d.r),s=sin(d.r),hx=d.x+j*.885*c,hz=d.z-j*.885*s,base=d.r+(j>0?PI:0);/* zárt helyzet iránya: a túlsó félfa felé */
+      const at=(a,t)=>{const y=base+a*(j>0?-1:1);return[hx+cos(y)*t,hz-sin(y)*t]};let best=null;for(const sd of random()<.5?[1,-1]:[-1,1]){let lo=0,hi=0;for(let a=.05;a<2.95;a+=.05){let ok=true;for(let t=.3;t<=.9;t+=.1){const[x,z]=at(a*sd,t);if(hit(x,z,d)){ok=false;break}}if(!ok)break;hi=a}if(!best||hi>best.hi)best={sd,hi}}
+      if(best.hi<1.15)continue;const rest=min(best.hi-.05,rnd(1.5,1.95)),o={hx,hz,base,j,sd:best.sd,hi:best.hi,lo:-.0,a:rest*best.sd,rest:rest*best.sd,v:0,d};/* másik irányba is kilenghet, ha szabad */let back=0;for(let a=.05;a<1.7;a+=.05){let ok=true;for(let t=.3;t<=.9;t+=.1){const[x,z]=at(-a*o.sd,t);if(hit(x,z,d)){ok=false;break}}if(!ok)break;back=a}o.min=o.sd>0?-back:-o.hi;o.max=o.sd>0?o.hi:back;for(let t=.2;t<=.9;t+=.1){const[x,z]=at(o.a,t);used.push({x,z,o:d})}this.L.push(o)}if(this.L.length-n0<2){this.L.length=n0;used.length=u0}}
+    const B=leaf();this.m=[];this.t=new THREE.Matrix4();for(const k in B.b){const i=new THREE.InstancedMesh(B.b[k].geo(),surface(k),max(1,this.L.length));i.count=this.L.length;i.castShadow=i.receiveShadow=true;i.frustumCulled=false;w.group.add(i);this.m.push(i)}this.L.forEach((o,i)=>this.put(i,o));this.flush()}
+  put(i,o){const y=o.base+o.a*(o.j>0?-1:1);this.t.makeRotationY(y).setPosition(o.hx,0,o.hz);for(const m of this.m)m.setMatrixAt(i,this.t)}
+  flush(){for(const m of this.m)m.instanceMatrix.needsUpdate=true}
+  /* E: [{x,z,r,v}] a közelben mozgók */
+  step(dt,E){let ch=false;this.L.forEach((o,i)=>{let touch=false,big=0;for(const e of E){const dx=e.x-o.hx,dz=e.z-o.hz,q=hypot(dx,dz);if(q>W+e.r+.1||q<.05)continue;/* szög a zárt helyzethez képest */const y=Math.atan2(-dz,dx);let a=(y-o.base)*(o.j>0?-1:1);a=Math.atan2(sin(a),cos(a));const h=Math.asin(min(1,(e.r+.05)/max(q,e.r+.06))),df=Math.atan2(sin(o.a-a),cos(o.a-a));if(abs(df)<h){const s=o.a>=a?1:-1,t=clamp(a+s*h,o.min,o.max);o.v+=(t-o.a)*min(1,dt*14)/max(dt,.001)*.35;o.a+=(t-o.a)*min(1,dt*14);touch=true;big=max(big,e.r)}}
+      o.v+=(o.rest-o.a)*2.2*dt;o.v*=Math.exp(-2.6*dt);if(touch&&abs(o.v)>.5&&!(o.s>0)){o.s=1.6;play('creak',{pos:{x:o.hx,z:o.hz},g:.5+big*.4,r:big>.4?.8:1})}o.s=(o.s||0)-dt;const p=o.a;o.a=clamp(o.a+o.v*dt,o.min,o.max);if((o.a===o.min||o.a===o.max)&&abs(o.v)>.3)o.v*=-.25;if(abs(o.a-p)>1e-4||touch){this.put(i,o);ch=true}});if(ch)this.flush()}}

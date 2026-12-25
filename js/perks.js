@@ -1,0 +1,57 @@
+// Az árusnál vehető képességek, a beszélgetés és a kutya társ viselkedése
+import {THREE,V,PI,sin,cos,abs,min,max,hypot,clamp,lerp,damp,rnd,random} from './core.js';
+import * as Gm from './game.js';import {Dog,loadDog} from './dog.js';import {play} from './audio.js';import {N} from './net.js';import {BREEDS,breed,mine,count} from './kennel.js';import {keyName,key} from './settings.js';
+export const PERK={
+ speed:{n:'Speed',i:'M4 17l6-5-6-5M12 17l6-5-6-5',c:[1500,4000,9000],d:l=>`Move ${l*9}% faster`},
+ power:{n:'Strength',i:'M5 9v6M8 7v10M8 12h8M16 7v10M19 9v6',c:[2500,6500,14000],d:l=>`+${l*12}% bullet damage, ${['','2x','3x','4x'][l]} knife damage`},
+ jump:{n:'High jump',i:'M12 20V6M6 11l6-6 6 6',c:[1200,3500],d:l=>['','Clear crates and fences','Jump onto cars'][l]},
+ dash:{n:'Dash',i:'M13 3L5 14h6l-1 7 8-11h-6z',c:[2200,6000],d:l=>keyName(key('dash'))+' key'+`: slip through the crowd, every ${['','3.5','2'][l]} s`},
+ skin:{n:'Tough skin',i:'M12 3l7 3v6c0 5-3.500 7.500-7 9-3.500-1.500-7-4-7-9V6z',c:[2000,5500,12000],d:l=>`Take ${l*13}% less damage`},
+ dog:{n:'Dog companion',i:'M5 18v-6l-1-6 4 3h7l4-3-1 6v2l-4 4h-4l-1-2',c:[5000,12000,24000],d:l=>['','Stays by your side and takes down zombies','Harder bite, faster attacks','One bite is enough for most'][l]},
+ hands:{n:'Fast hands',i:'M7 11V6a1.500 1.500 0 013 0v5M10 10V4.500a1.500 1.500 0 013 0V10M13 10V6a1.500 1.500 0 013 0v6c0 5-2 8-5.500 8S6 17.500 5 14l-1-3a1.400 1.400 0 012.500-1L8 12',c:[1800,4500,10000],d:l=>`Reload ${[0,14,30,51][l]}% faster`},
+ vigor:{n:'Vigor',i:'M12 20s-7-4.500-7-10a4 4 0 017-2.600A4 4 0 0119 10c0 5.500-7 10-7 10zM8 11h2l1-2 2 4 1-2h2',c:[2500,7000,15000],d:l=>`Start healing after ${['','3.5','2.7','1.9'][l]} s, and heal faster`}};
+export const KEYS=Object.keys(PERK);
+export const trade={on:false,line:'',at:0};
+export const lv=k=>Gm.P.pk?.[k]||0;
+export function resetPerks(from){const p=Gm.P.pk={};for(const k of KEYS)p[k]=clamp((from?.[k]|0)||0,0,PERK[k].c.length);trade.on=false;Gm.P.dash=0;Gm.P.dashCd=0;pet.free();if(p.dog)pet.call()}
+export function openTrade(v){trade.on=true;trade.line=v.say('hi');trade.v=v}
+export function closeTrade(quiet){if(!trade.on)return;trade.on=false;if(!quiet&&random()<.6)Gm.uiToast('“'+trade.v.say('bye')+'”')}
+export function buy(i){const k=KEYS[i],{S,P}=Gm;if(!trade.on||!k||P.state)return;const l=lv(k),c=PERK[k].c[l],v=trade.v;if(c==null){trade.line=v.say('max');return}if(S.pts<c){trade.line=v.say('no');play('locked',{g:.6});return}S.pts-=c;Gm.uiPts();P.pk[k]=l+1;trade.line=v.say('ok');play('coins',{g:.7});play('breath'+(Gm.fem?.()?'f':''),{g:.6,t:.15,wet:0});S.hurtV=.22;if(k==='dog'){pet.call();count('pet')}}
+/* Kitörés: rövid, sebezhetetlen lendület */
+export function dash(){const{P,S,K,inp}=Gm;if(!lv('dash')||P.dashCd>0||P.state||S.mode!=='play')return;let[x,z]=Gm.moveIn();if(hypot(x,z)<.2){x=0;z=-1}const l=hypot(x,z);x/=l;z/=l;const s=sin(P.yaw),c=cos(P.yaw);P.dx=x*c+z*s;P.dz=-x*s+z*c;P.dash=.2;P.dashCd=[0,3.5,2][lv('dash')];P.roll=-x*.05;play('whoosh',{g:1,r:.7,wet:.15});play('cloth',{g:.7,wet:0})}
+/* ── Kutya ── */
+export class PetBody{constructor(id='shepherd'){this.d=null;this.id=id;const B=breed(id);this.B=B;loadDog(id).then(s=>{if(this.gone)return;this.d=new Dog(s,B.s,id==='shiba'||id==='husky');this.w=Gm.st.world;Gm.st.scene.add(this.d.root)})}
+  step(dt,x,z,yaw,st){const d=this.d;if(!d)return;if(!d.root.parent||d.root.parent!==Gm.st.scene)Gm.st.scene.add(d.root);{const w=Gm.st.world,g=w.hgt(x,z);d.root.position.set(x,Math.max(g,-.30*this.B.s),z);if(g<-.1&&st.v>.4&&(this.rp=(this.rp||0)-dt)<0){this.rp=.4;w.ripple?.(x,z,.7)}}d.root.rotation.y=yaw;const q=hypot(x-Gm.cam.position.x,z-Gm.cam.position.z);d.lod(q);d.pose(dt,st)}
+  free(){this.gone=true;this.d?.root.removeFromParent()}}
+/* Nyugalomban: a gazda és a kutya közti vonalon követ, nem a nézési irány után. Ha megáll, nem forog: leül, aztán lefekszik, végül elalszik */
+export const pet={on:false,x:0,z:0,yaw:0,v:0,bt:0,mood:0,b:null,
+  call(B){const P=Gm.P;if(!this.on){const q={x:P.pos.x+sin(P.yaw)*2.8,z:P.pos.z+cos(P.yaw)*2.8};Gm.st.world.collide(q,.35);this.x=q.x;this.z=q.z;this.on=true;this.B=B||mine();this.b=new PetBody(this.B.id);this.tg=null;this.still=0;this.lt=0;this.cd=0;this.stuck=0;this.bt=0;this.go=false;this.mood=0;this.lk=0;this.look=null;this.gr=4;this.yaw=Math.atan2(P.pos.x-q.x,P.pos.z-q.z);this.p={x:q.x,z:q.z}}this.woof(1);this.woof(1,.42)},
+  woof(g=1,t=0){play('w_'+this.B.id,{pos:{x:this.x,z:this.z},g,t,wet:.2});if(this.b?.d&&t<.05)this.bark=true;if(this.B.b.fear&&Gm.horde)for(const z of Gm.horde.list)if(!z.B&&z.k<1.2&&z.st!=='dead'&&z.st!=='rise'&&hypot(z.pos.x-this.x,z.pos.z-this.z)<4.5)z.stag=1},
+  growl(g=.8){play('r_'+this.B.id,{pos:{x:this.x,z:this.z},g,wet:.15})},
+  free(){this.on=false;this.b?.free();this.b=null},
+  step(dt){if(!this.on)return;const{P,S,horde}=Gm,w=Gm.st.world,L=lv('dog')||1,p=this.p,B=this.B.b;this.cd-=dt;this.lt-=dt;this.gr-=dt;let want=0,tx=0,tz=0,face=null;const dp=hypot(P.pos.x-p.x,P.pos.z-p.z),mv=hypot(P.vel.x,P.vel.z);
+    if(this.lt<0){this.lt=.25;let b=null,bs=1e9;if(!P.state||P.state===1)for(const z of horde.list){if(z.st==='dead'||z.st==='rise'||z.type==='bloater'||S.mode!=='play')continue;const d=hypot(z.pos.x-p.x,z.pos.z-p.z),q=hypot(z.pos.x-P.pos.x,z.pos.z-P.pos.z);if(d>12||q>14)continue;const s=d+q*.6-(z===this.tg?1.5:0);if(s<bs&&w.clear(p.x,p.z,z.pos.x,z.pos.z)){bs=s;b=z}}if(b&&!this.tg)random()<.6?this.woof(1):this.growl(1);this.tg=b;
+      /* figyel: messziről hallja őket, felkel és arra néz */let nz=null,nd=17;for(const q of horde.list)if(q.st!=='dead'){const e=hypot(q.pos.x-p.x,q.pos.z-p.z);if(e<nd){nd=e;nz=q}}this.al=nz;
+      /* leejtett erősítés visszahozása */this.fe=null;if(B.fetch&&!b&&Gm.drops){let fd=16;for(const d of Gm.drops()){const e=hypot(d.x-p.x,d.z-p.z);if(e<fd){fd=e;this.fe=d}}}}
+    if(this.bt>0){this.bt+=dt/[0,.62,.52,.44][L];const z=this.tg2;if(z&&z.st!=='dead'){face=Math.atan2(z.pos.x-p.x,z.pos.z-p.z);if(this.bt<.4){const d=hypot(z.pos.x-p.x,z.pos.z-p.z);if(d>.75){p.x+=(z.pos.x-p.x)/d*4.5*dt;p.z+=(z.pos.z-p.z)/d*4.5*dt}}else if(!this.done){this.done=true;if(hypot(z.pos.x-p.x,z.pos.z-p.z)<1.9){const dir=V(z.pos.x-p.x,.1,z.pos.z-p.z).normalize();S.dogK=true;Gm.hitZ(z,[0,70,150,300][L]*(B.dmg||1)*(1+S.wave*.11)*(z.type==='boss'?.2:1),false,V(z.pos.x-dir.x*.2,z.crawl?.3:.95*z.k,z.pos.z-dir.z*.2),dir,{});S.dogK=false;if(!z.B)z.stag=1;play('knife',{pos:z.pos,g:.7,r:.8});if(random()<.5)this.growl(.9)}}}if(this.bt>=1){this.bt=0;this.cd=[0,.55,.36,.22][L]*(B.cd||1)}}
+    else{const z=this.tg&&this.tg.st!=='dead'?this.tg:null;
+      if(z){tx=z.pos.x-p.x;tz=z.pos.z-p.z;const d=hypot(tx,tz);if(d<1.25*max(1,z.k*.9)&&this.cd<=0){this.bt=.001;this.done=false;this.tg2=z;if(random()<.4)this.woof(.8)}else if(d<1){want=0;face=Math.atan2(tx,tz)}else{want=min(7.6,2.5+d*2.2);tx/=d;tz/=d}this.still=0;this.go=true}
+      else if(this.fe){tx=this.fe.x-p.x;tz=this.fe.z-p.z;const d=hypot(tx,tz)||1;tx/=d;tz/=d;want=5.5;this.still=0;this.go=true;if(d<.8){this.fe.x=damp(this.fe.x,P.pos.x,2,dt)}}
+      else{/* csak akkor indul, ha a gazda már tényleg eltávolodott */
+        /* ha a gazda felé jön, kitér az útjából; menet közben mellette, kicsit mögötte üget */
+        let sd=false;if(mv>1){const ux=P.vel.x/mv,uz=P.vel.z/mv,rx=p.x-P.pos.x,rz=p.z-P.pos.z,al=rx*ux+rz*uz,la=rx*-uz+rz*ux;if(!this.sg||abs(la)>1.2)this.sg=la>=0?1:-1;if(dp<3.4&&(al>-.4||abs(la)<1.1)){const gx=P.pos.x-uz*this.sg*2.1-ux*.9,gz=P.pos.z+ux*this.sg*2.1-uz*.9;tx=gx-p.x;tz=gz-p.z;const l=hypot(tx,tz)||1;tx/=l;tz/=l;/* előbb oldalra, csak aztán hátra */if(al>0&&abs(la)<1.7){const q=.75;tx=tx*(1-q)-uz*this.sg*q+ux*.25;tz=tz*(1-q)+ux*this.sg*q+uz*.25;const e=hypot(tx,tz)||1;tx/=e;tz/=e}want=clamp(l*2.6,0,max(4.6,mv+1.2));sd=want>.9;if(!sd)want=0;this.still=0}}
+        if(!this.go&&(dp>4.6||(dp>3.4&&mv>2.2)))this.go=true;if(this.go&&dp<(mv>1.5?2.9:2.5))this.go=false;if(sd){this.go=false}else 
+        if(this.go){tx=P.pos.x-p.x;tz=P.pos.z-p.z;if(!N.on&&!w.clear(p.x,p.z,P.pos.x,P.pos.z)){const o={x:0,z:0};w.dir(p.x,p.z,o);tx=o.x;tz=o.z}const l=hypot(tx,tz)||1;tx/=l;tz/=l;want=clamp((dp-2)*2.1,1.1,max(7.4,mv+1.6));this.still=0}
+        else if(dp<1.45){/* útban van: arrébb lép oldalra */const ax=(p.x-P.pos.x)/(dp||1),az=(p.z-P.pos.z)/(dp||1);tx=ax;tz=az;want=2.4;this.still=0}
+        else{this.still+=dt;if(this.al)this.still=min(this.still,1.6)}
+        if(dp>24||(want&&this.stuck>2.5)){this.stuck=0;const s=sin(P.yaw),c=cos(P.yaw),q={x:P.pos.x+s*2.4,z:P.pos.z+c*2.4};w.collide(q,.35);if(w.clear(q.x,q.z,P.pos.x,P.pos.z)){p.x=q.x;p.z=q.z}else{p.x=P.pos.x;p.z=P.pos.z}}}}
+    this.v=damp(this.v,want,want>this.v?6:9,dt);const ox=p.x,oz=p.z;if(this.v>.05&&!this.bt&&(want||this.v>.4)){if(want){const y=Math.atan2(tx,tz),e=wrap(y-this.yaw);this.yaw+=clamp(e,-7*dt,7*dt)*min(1,.35+abs(e)*2)}const k=max(.15,want?cos(wrap(Math.atan2(tx,tz)-this.yaw)):1);p.x+=sin(this.yaw)*this.v*k*dt;p.z+=cos(this.yaw)*this.v*k*dt}else if(!want)this.v=damp(this.v,0,14,dt);if(face!=null){const e=wrap(face-this.yaw);this.yaw+=clamp(e,-10*dt,10*dt)}
+    /* sosem ér hozzá a játékoshoz */{const ax=p.x-P.pos.x,az=p.z-P.pos.z,e=hypot(ax,az),R=1.5;if(e<R&&!this.bt){const k=min(R-e,dt*9)/(e||1);p.x+=ax*k;p.z+=az*k}}w.collide(p,.26*this.B.s+.05);const mvd=hypot(p.x-ox,p.z-oz)/max(dt,1e-4);if(want&&mvd<want*.25)this.stuck+=dt;else this.stuck=max(0,this.stuck-dt*2);this.x=p.x;this.z=p.z;
+    /* 0 áll, 1 ül, 2 fekszik, 3 alszik */this.mood=this.still>38?3:this.still>10?2:this.still>1.1?1:0;
+    /* csak a fejével néz körül, ritkán vált irányt */if((this.lk-=dt)<0){this.lk=rnd(1.8,4.2);const t=this.al?this.al.pos:random()<.55?P.pos:null;this.look=t?{y:clamp(wrap(Math.atan2(t.x-p.x,t.z-p.z)-this.yaw),-1.05,1.05),p:this.al?0:-.22}:{y:rnd(-.7,.7),p:rnd(-.1,.12)}}if(this.al&&this.mood<2&&this.gr<0){this.gr=rnd(5,10);this.growl(.7)}if(this.tg||want||this.mood>2)this.look=null;
+    this.stp=(this.stp||0)+mvd*dt/this.B.s;if(this.stp>.8){this.stp=0;play(w.hgt(p.x,p.z)<-.1?'stepa':Gm.st.S.floorSound,{pos:p,g:.22*this.B.s,r:1.5/this.B.s**.3,wet:.05})}
+    this.b?.step(dt,p.x,p.z,this.yaw,{v:this.bt?0:min(this.v,mvd*1.15+.01),sit:this.mood>0,lie:this.mood>1,sleep:this.mood>2,bite:this.bt,bark:this.bark,look:this.look,wag:this.tg||this.bt||this.al?0:this.mood>1?.25:1,angry:!!(this.tg||this.al),hot:mvd>4});this.bark=false}};
+const wrap=a=>{a%=2*PI;return a>PI?a-2*PI:a<-PI?a+2*PI:a};
+/* Hálózat: [szint | fajta<<4, x, z, irány, sebesség, jelzők] */
+export const petState=()=>pet.on?[lv('dog')|BREEDS.indexOf(pet.B)<<4,Math.round(pet.x*100),Math.round(pet.z*100),Math.round(wrap(pet.yaw)*1000),Math.round(pet.v*10),min(3,pet.mood)|(pet.tg?4:0)|min(31,Math.round(pet.bt*30))<<3]:[0,0,0,0,0,0];
+export function farPet(o,dt){const q=o.pt;if(!q||!(q.l&15)||!o.ok||o.state>1){if(o.pb){o.pb.free();o.pb=null}return}const id=(BREEDS[q.l>>4]||BREEDS[0]).id;if(o.pb&&(o.pb.id!==id||(o.pb.w&&o.pb.w!==Gm.st.world))){o.pb.free();o.pb=null}if(!o.pb){o.pb=new PetBody(id);o.px=q.x;o.pz=q.z;o.pyw=q.yaw}const far=hypot(q.x-o.px,q.z-o.pz)>4;o.px=far?q.x:damp(o.px,q.x,11,dt);o.pz=far?q.z:damp(o.pz,q.z,11,dt);o.pyw+=wrap(q.yaw-o.pyw)*min(1,dt*11);const bt=(q.f>>3)/30,md=q.f&3,tg=!!(q.f&4);let bark=false;if(tg&&!o.ptg){play('w_'+id,{pos:{x:o.px,z:o.pz},g:.9});bark=true}o.ptg=tg;o.pb.step(dt,o.px,o.pz,o.pyw,{v:bt?0:q.v,sit:md>0,lie:md>1,sleep:md>2,bite:bt,bark,wag:tg?0:md>1?.25:1,angry:tg})}

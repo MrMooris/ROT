@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ROT</title>
+<meta name="description" content="ROT is a realistic first-person zombie wave shooter with eight maps: a village, a barracks, a hospital, a Japanese shrine, a castle, rooftops above a burning city, a snowbound cabin and an abandoned carnival. Up to four players meet in a 3D lobby and fight in online co-op. It has thirteen operators, upgradable guns, swords, a hidden secret weapon on every map, bosses, dogs, ranks, achievements, leaderboards and saved progress. Made for PC, with keyboard and mouse or a gamepad. Zombies survival FPS, multiplayer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Extra+Condensed:wght@600;700;800&family=Saira+Semi+Condensed:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script src="js/peerjs.min.js" defer></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="Game view"></canvas>
+<div id="scope" hidden><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-100 0H-6M6 0H100M0-100V-6M0 6V100" stroke="#000" stroke-width=".45"/><path d="M-100 0H-34M34 0H100M0 34V100" stroke="#000" stroke-width="2"/><path d="M-3 12H3M-2.4 18H2.4M-3 24H3M-18-1.6V1.6M-12-1.6V1.6M12-1.6V1.6M18-1.6V1.6" stroke="#000" stroke-width=".45"/><circle r=".7" fill="#e0301c"/></svg></div>
+
+<div id="hud" hidden>
+  <div id="dirs"><i></i><i></i><i></i><i></i></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><i></i></div>
+  <svg id="hit" viewBox="0 0 26 26"><path d="M3 3l6 6M23 3l-6 6M3 23l6-6M23 23l-6-6"/></svg>
+  <div id="wave"><b id="wn"></b><span id="left"></span></div>
+  <div id="mates"></div>
+  <div id="tags"></div>
+  <div id="pow"></div>
+  <div id="boss" hidden></div>
+  <div id="banner"><b id="b1"></b><span id="b2"></span></div>
+  <div id="feed"></div>
+  <div id="dmg"></div>
+  <div id="unl"></div>
+  <button id="use" hidden><i id="uh"></i><kbd>E</kbd><span id="ut"></span><b id="uc"></b></button>
+  <div id="pl"><b id="pts">0</b><span>points</span><em id="cores" hidden></em><em id="hhp" hidden></em><div id="bar"><i></i></div></div>
+  <div id="am"><div class="mg"><b id="mag"></b><span id="res"></span></div><div id="gn"></div><div id="hv"><i></i></div><div id="nd"></div></div>
+  <div id="perks"></div>
+  <div id="trade" hidden><header><h2 id="tn"></h2><button id="tx">Close<kbd>E</kbd></button></header><p id="tl"></p><div id="tp"></div></div>
+  <div id="fps"></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="achpop" role="status"></div>
+<div id="chat"><div id="clog" role="log" aria-live="polite"></div><div id="chint"></div><form id="cform" hidden autocomplete="off"><input type="text" id="cin" aria-label="Chat message or command" placeholder="Message, or / for commands" spellcheck="false" autocomplete="off"></form></div>
+
+<section class="scr" id="load"><div class="ld"><h1><img src="a/ui/rot.webp" alt="ROT" width="864" height="356"></h1><p id="lmsg">Loading</p><div id="lbar"><i></i></div></div></section>
+
+<main class="scr" id="menu" hidden>
+  <header class="top"><h1><img src="a/ui/rot.webp" alt="ROT" width="864" height="356"></h1>
+    <nav class="tabs" aria-label="Main"><button aria-current="page">Lobby</button><button id="mchar">Operators</button><button id="mdog">Dogs</button><button id="mgun">Armory</button><button id="mlb">Leaderboards</button><button id="mach">Achievements</button><button id="mset">Settings</button></nav>
+    <div class="tr"><button class="rank" id="mrank"></button><span class="pf"><claude-people hidden></claude-people><claude-comment hidden></claude-comment></span></div></header>
+  <div id="plates"></div>
+  <section id="match" aria-label="Match">
+    <div class="maps" id="maps" role="radiogroup" aria-label="Map"></div>
+    <div class="seg" id="diff" role="radiogroup" aria-label="Difficulty"></div>
+    <p id="mhost" hidden></p>
+  </section>
+  <section id="squad" aria-label="Squad">
+    <h2>Squad <span id="sqn"></span></h2>
+    <ul id="sqlist"></ul>
+    <div id="sqcode" hidden><span>Squad code</span><b id="nc"></b><button class="ln" id="ncopy">Copy</button></div>
+    <p id="nmsg" role="status"></p>
+    <div class="sqb"><button class="ln box" id="ninv">Invite players</button><button class="ln box" id="njo">Join a squad</button><button class="ln" id="nleave" hidden>Leave squad</button></div>
+  </section>
+  <button class="ln" id="mcred">Credits</button>
+  <section id="launch"><button class="go big" id="start">Start</button><p id="lsub"></p></section>
+  <div id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dback" id="dback"></div><div class="dbox">
+    <header><h2 id="dt">Invite</h2><button class="ln" id="dx">Close</button></header>
+    <label id="dname">Your name<input type="text" id="nname" maxlength="16" autocomplete="off" spellcheck="false"></label>
+    <div id="dinv">
+      <p class="code"><span>Squad code</span><b id="nc2">····</b></p>
+      <div class="stack"><button class="ln box" id="ncopy2">Copy code</button><button class="ln box" id="nlink">Copy invite link</button><claude-share hidden><button class="ln box">Share the game</button></claude-share></div>
+      <p id="dhow"></p>
+      <div id="donline"><h3>Online now</h3><div id="plist"></div></div></div>
+    <div id="djoin">
+      <form id="njoin"><label>Squad code<input type="text" id="ncode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="ABCD"></label><button class="go sm">Join</button></form>
+      <div id="dopen"><h3>Open squads</h3><div id="nlist"></div></div></div>
+    <p id="dmsg" role="status"></p><button class="ln box" id="nretry" hidden>Try again</button>
+  </div></div>
+</main>
+<div id="ask" hidden role="alertdialog" aria-labelledby="askt"><b id="askt"></b><span id="asks"></span><div><button class="go sm" id="asky">Join</button><button class="ln" id="askn">Dismiss</button></div></div>
+
+<section class="scr dim" id="pause" hidden><div class="col"><h2>Paused</h2><p id="pmsg"></p><div class="stack"><button class="go" id="resume">Resume</button><button class="ln" id="pgun">Armory</button><button class="ln" id="pach">Achievements</button><button class="ln" id="pset">Settings</button><button class="ln" id="pchat">Chat</button><button class="ln" id="quit">Back to lobby</button></div><ul class="keys" id="keys"></ul></div></section>
+
+<section class="scr dim" id="over" hidden><div class="col"><h2 id="otitle"></h2><p id="otext"></p><dl id="tally"></dl><p id="obest"></p><div id="ox"></div><div class="stack"><button class="go" id="again">Play again</button><button class="ln" id="olb">Leaderboards</button><button class="ln" id="ogun">Armory</button><button class="ln" id="tomenu">Back to lobby</button></div></div></section>
+
+<section class="scr" id="shop" hidden>
+  <header><button class="ln" id="sback">Back</button><h2>Armory</h2><span class="rank" id="srank"></span></header>
+  <nav id="guns" aria-label="Weapons"></nav>
+  <div id="drag" aria-label="Rotate the weapon"></div>
+  <div id="gi"><h3 id="gname"></h3><p id="gsub"></p><div class="xp"><i id="gxp"></i></div><div id="gst"></div><div id="gtier"></div><button class="go sm" id="gstart"></button></div>
+  <div id="att"><div id="slots" role="tablist"></div><div id="opts"></div></div>
+</section>
+
+<section class="scr" id="chars" hidden>
+  <header><button class="ln" id="cback">Back</button><h2>Operators</h2></header>
+  <nav id="clist" role="radiogroup" aria-label="Operators"></nav>
+  <div id="cdrag" aria-label="Rotate the operator"></div>
+  <div id="cinfo"><h3 id="cn"></h3><p id="cm" hidden></p><p id="cd"></p><button class="go sm" id="cok">Select</button></div>
+</section>
+
+<section class="scr" id="kennel" hidden>
+  <header><button class="ln" id="kback">Back</button><h2>Dogs</h2></header>
+  <nav id="klist" role="radiogroup" aria-label="Dogs"></nav>
+  <div id="kdrag" aria-label="Rotate the dog"></div>
+  <div id="kinfo"><h3 id="kn"></h3><p id="kd"></p><p id="kp"></p><div id="km"></div><div class="stack"><button class="go sm" id="kok">Choose</button><button class="ln box" id="kvoice">Speak</button></div></div>
+</section>
+
+<section class="scr" id="set" hidden>
+  <header><button class="ln" id="setok">Back</button><h2>Settings</h2><button class="ln" id="setre">Reset this tab</button><button class="go sm" id="setsv" disabled>Saved</button></header>
+  <div class="stabs" role="tablist" aria-label="Settings"></div>
+  <div class="sbody"></div>
+</section>
+<section class="scr" id="ach" hidden>
+  <header><button class="ln" id="aback">Back</button><h2>Achievements</h2><div><span id="achn"></span><span id="achb"></span></div></header>
+  <ol id="achl"></ol>
+</section>
+<section class="scr" id="lb" hidden>
+  <header><button class="ln" id="lback">Back</button><h2>Leaderboards</h2>
+    <div class="seg" id="ltab" role="radiogroup" aria-label="Leaderboard"><button role="radio" data-t="all">Global</button><button role="radio" data-t="friends">Friends</button><button role="radio" data-t="me">Personal bests</button></div></header>
+  <nav id="lmap" role="radiogroup" aria-label="Map"></nav>
+  <div id="lmain">
+    <div id="lhead"><h3 id="lname"></h3><div class="seg" id="lmode" role="radiogroup" aria-label="Show"><button role="radio" data-f="">All runs</button><button role="radio" data-f="s">Solo</button><button role="radio" data-f="m">Multiplayer</button></div></div>
+    <table id="ltbl"><thead><tr><th class="n">#</th><th id="lwho">Player</th><th class="w">Highest wave</th><th class="k">Zombies killed</th><th>Mode</th><th>Date</th><th class="f"></th></tr></thead><tbody id="lrows"></tbody></table>
+    <p id="lnote" role="status"></p></div>
+</section>
+<section class="scr" id="ranks" hidden>
+  <header><button class="ln" id="rback">Back</button><h2>Ranks</h2></header>
+  <div id="rkme"></div>
+  <ol id="rkl" aria-label="All ranks"></ol>
+</section>
+<section class="scr dim" id="cred" hidden><div class="col wide"><h2>Credits</h2><div id="credl"></div><div class="stack"><button class="go" id="credok">Back</button></div></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
