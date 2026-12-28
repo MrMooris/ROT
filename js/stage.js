@@ -1,7 +1,7 @@
 // Jelenet: égbolt, fények, köd, eső, lámpák
 import {THREE,V,PI,sin,cos,min,max,abs,random,hypot,floor,lerp,clamp,damp,smooth,rnd,tex,img,srgb,skyU,skyMesh,Q,depthOf} from './core.js';
-import {World,fx,fxU,halo,windU,surface,M,decals,skinU} from './world.js';import * as WXR from './ido.js';
-import {MAPS} from './maps.js';import {Doors} from './doors.js';
+import {World,Nav,fx,fxU,halo,windU,surface,M,decals,skinU} from './world.js';import * as WXR from './ido.js';
+import {MAPS} from './maps.js';import {Doors,Latch} from './doors.js';
 const NL=6;
 /* Napárnyék: az álló tárgyaké egyszer készül el és megmarad, a mozgókat minden kockában külön rajzolja rá.
    Az álló tárgyak az 1-es rétegen vannak; ami megmozdul, eltűnik vagy átalakul, az magától átkerül a mozgók közé. */
@@ -40,7 +40,7 @@ export class Stage{
     const {glb}=await import('./core.js');await w.placeProps();const {drum}=await import('./drum.js');for(const b of w.barrels){b.m=drum(w.keg);b.m.position.set(b.x,0,b.z);b.m.rotation.y=rnd(6);w.group.add(b.m)}
     if(!this.grime){this.grime=decals(260);this.grime.mesh.material.color.setRGB(1.9,1.25,1.2);this.scene.add(this.grime.mesh)}this.grime.clear();for(const q of w.grime)this.grime.put(...q);
     if(c.sky){const[a,b]=await Promise.all(c.sky.map(n=>{const t=tex('s/'+n+'.webp',{flip:true});t.wrapT=THREE.ClampToEdgeWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t.ready}));skyU.A.value=a;skyU.B.value=b}
-    this.sky.visible=!!c.sky;{const D=skinU.dry.value,L=w.dry||(w.flakes?.box?[w.flakes.box]:[]);for(let i=0;i<4;i++)D[i].set(...(L[i]||[0,0,0,0]))}this.setFlakes(w.flakes);w.bake();if(w.lvl)w.graves=w.graves.filter(([x,z])=>!w.blocked[w.cell(x,z)]);this.applyQuality();
+    this.sky.visible=!!c.sky;{const D=skinU.dry.value,L=w.dry||(w.flakes?.box?[w.flakes.box]:[]);for(let i=0;i<4;i++)D[i].set(...(L[i]||[0,0,0,0]))}this.setFlakes(w.flakes);w.bake();/* szabálytalan pálya: ami a kezdőpontról nem érhető el, az fal */if(w.sd){const q=this.S.start;w.flow(q[0],q[1]);for(let i=0;i<w.field.length;i++)if(w.field[i]>1e8)w.blocked[i]=1}if(w.lvl||w.sd)w.graves=w.graves.filter(([x,z])=>!w.blocked[w.cell(x,z)]);w.latch=w.ajtok?new Latch(w,w.ajtok):null;w.nav=new Nav(w,this.S.start);this.applyQuality();
     for(const m of w.fxm||[]){fx.add(m);this.halos.push(m)}for(const q of w.hal||[]){const h=halo(q.c,q.h,.5);h.position.copy(q.p);h.userData.p=q.p;this.halos.push(h);(w.hl=w.hl||[]).push(h)}for(const l of w.lamps){l.k=1;l.ph=random()*9;if(l.h){l.halo=halo(l.c,l.h*1.5,1);l.halo.position.copy(l.p);this.halos.push(l.halo)}}
     split(w.group);this.ss.scan(this.scene,w.group);this.sc.x=1e9;
     this.night=0;this.setNight(0);await this.bakeEnv();return this}
@@ -49,7 +49,7 @@ export class Stage{
     else{const f=this.fake=this.fake||[];const s=new THREE.Scene();s.add(new THREE.Mesh(new THREE.BoxGeometry(9,3.2,9),new THREE.MeshBasicMaterial({color:0x4a5450,side:THREE.BackSide})));for(let i=-1;i<=1;i++){const q=new THREE.Mesh(new THREE.BoxGeometry(.25,.05,3.4),new THREE.MeshBasicMaterial({color:new THREE.Color(9,10,9.4)}));q.position.set(i*2.6,1.5,0);s.add(q)}this.envA=this.pm.fromScene(s,.02,.1,40);this.envB=this.envA}
     r.autoClear=ac;this.setNight(this.night)}
   setNight(n){this.night=n;const c=this.cfg,a=c.A,b=c.B,m=smooth(n),F=this.R.F,G=this.R.G,s=this.scene,mix=(x,y)=>srgb(x).lerp(srgb(y),m);
-    const d=V(...a.sun).normalize().lerp(V(...b.sun).normalize(),m).normalize();this.sd=d;const dA=V(...a.sun);skyU.rA.value=c.sunU-(Math.atan2(dA.z,dA.x)/(2*PI)+.5);skyU.rB.value=skyU.rA.value+.3;skyU.mix.value=m;skyU.eA.value=a.eS;skyU.eB.value=b.eS;
+    const d=V(...a.sun).normalize().lerp(V(...b.sun).normalize(),m).normalize();this.sd=d;const dA=V(...a.sun);skyU.rA.value=c.sunU-(Math.atan2(dA.z,dA.x)/(2*PI)+.5);skyU.rB.value=skyU.rA.value+.3;skyU.mix.value=m;skyU.eA.value=a.eS;skyU.eB.value=b.eS;skyU.tA.value.setRGB(...(a.st||[1,1,1]));skyU.tB.value.setRGB(...(b.st||[1,1,1]));
     const dip=1-.55*Math.sin(m*PI);this.sun.color.copy(mix(a.sc,b.sc));this.sun.intensity=this.si0=lerp(a.si,b.si,m)*dip;this.sun.castShadow=!c.indoor;this.sun.visible=!c.indoor;this.hemi.color.copy(mix(a.hc,b.hc));this.hemi.groundColor.copy(mix(a.gc,b.gc));this.hemi.intensity=lerp(a.hi,b.hi,m);
     s.environment=(m<.5?this.envA:this.envB)?.texture||null;s.environmentIntensity=lerp(a.env,b.env,m)*(c.sky?1-.5*max(0,1-abs(m-.5)*4):1);this.envI=s.environmentIntensity;
     F.fogC.value.copy(mix(a.fc,b.fc));F.fogS.value.copy(mix(a.fs,b.fs));F.den.value=lerp(a.den,b.den,m);F.hgt.value=lerp(a.hg,b.hg,m);F.sun.value.copy(d);F.sky.value=c.sky?1:0;F.noise.value=c.indoor?.25:c.rain?.8:.6;G.exp.value=lerp(a.exp,b.exp,m);G.sh.value.copy(mix(a.sh,b.sh));G.hi.value.copy(mix(a.hi2,b.hi2));

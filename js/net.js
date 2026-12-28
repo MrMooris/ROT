@@ -12,7 +12,7 @@ export const PLAT={people:false,link:true};
 /* everyone who has the page open: name, operator, level, squad; and an invite addressed to one of them */
 let mine={},iv=null;const uid=()=>Math.random().toString(36).slice(2,9);
 export const hello=u=>{mine=u;N.room?.presence({u}).catch(()=>{})};
-export function people(){if(!N.room)return[];const me=N.room.peers().find(p=>p.sameTab)?.peer,o=[];for(const p of N.room.peers()){const u=p.presence?.u;if(p.sameTab||p.kind==='agent'||!u||typeof u!=='object')continue;const v=p.presence.iv;o.push({peer:p.peer,n:clean(u.n)||'Player',r:num(u.r,1,999,1)|0,c:codeOk(u.c)?u.c:'',inv:v&&typeof v==='object'&&v.to===me&&codeOk(v.c)&&typeof v.id==='string'?{id:p.peer+v.id.slice(0,12),c:v.c}:null})}return o}
+export function people(){if(!N.room)return[];const me=N.room.peers().find(p=>p.sameTab)?.peer,o=[];for(const p of N.room.peers()){const u=p.presence?.u;if(p.sameTab||p.kind==='agent'||!u||typeof u!=='object')continue;const v=p.presence.iv;o.push({peer:p.peer,n:clean(u.n)||'Player',r:num(u.r,1,10000,1)|0,c:codeOk(u.c)?u.c:'',inv:v&&typeof v==='object'&&v.to===me&&codeOk(v.c)&&typeof v.id==='string'?{id:p.peer+v.id.slice(0,12),c:v.c}:null})}return o}
 export function invite(to,c){iv={to,c,id:uid()};N.room?.presence({iv}).catch(()=>{})}
 export function games(){if(!N.room)return[];const o=[];for(const p of N.room.peers()){const g=p.presence?.g;if(p.sameTab||!g||typeof g!=='object'||!codeOk(g.c))continue;o.push({c:g.c,m:String(g.m),n:num(g.n,1,4,1),w:num(g.w,0,999),h:clean(g.h)||'Someone'})}return o}
 export const advertise=g=>N.room?.presence({g}).catch(()=>{});

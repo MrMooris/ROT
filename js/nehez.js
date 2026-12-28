@@ -12,7 +12,8 @@ export const HEAVY={
  castle:{n:'Dragon\'s Breath',c:0xff6a1c,p:['the armored frame','the iron dragon head','a flask of dragon oil','an ever-burning coal'],d:'A roaring breath of fire. The ground keeps burning after it.',rate:1.25,mag:6},
  city:{n:'The Skyline',c:0x5fe0ff,p:['the reactor frame','the twin rails','a power cell','a humming capacitor'],d:'A beam that goes through everything, and arcs into whatever stands beside it.',rate:1.1,mag:5},
  cabin:{n:'The Whiteout',c:0xa8e4ff,p:['the hunter\'s frame','the frozen tank and horn','a flask of lake ice','a shard that never melts'],d:'Freezes everything in front of you. A moment later it all shatters.',rate:1.15,mag:6},
- park:{n:'The Grand Finale',c:0xff5ab0,p:['the showman\'s frame','the striped firework drum','a box of rockets','the star of the show'],d:'A rocket that bursts into six more. Applause is optional.',rate:1.15,mag:5}};
+ park:{n:'The Grand Finale',c:0xff5ab0,p:['the showman\'s frame','the striped firework drum','a box of rockets','the star of the show'],d:'A rocket that bursts into six more. Applause is optional.',rate:1.15,mag:5},
+ camp:{n:'The Moonfall',c:0xb4ceff,p:['the trapper\'s frame','the silver crescent','a case of moonstone','a splinter of the moon'],d:'Calls a shaft of moonlight down on them. Three more follow the first.',rate:1.15,mag:5}};
 /* ── Anyag: egyetlen árnyaló, a csúcsok mondják meg, miből van az adott darab ── */
 /* [szín, fémesség, érdesség, fény, fajta]; fajta: 0 gépi vagy festett, 1 kovácsolt, 2 fa, 3 bőr és kötél, 4 jég, 5 képernyő, 6 futófény, 7 lakk */
 const Z={iron:[0x33363b,.92,.44,0,1],dark:[0x17181b,.80,.46,0,0],steel:[0x979da5,1,.28,0,0],brass:[0xb98a3a,1,.28,0,1],bronze:[0x8a5f2e,1,.34,0,1],copper:[0xb0603a,1,.28,0,1],gold:[0xd8a440,1,.22,0,0],wood:[0x5c361e,0,.52,0,2],leather:[0x3c2517,0,.70,0,3],rope:[0xa08358,0,.88,0,3],black:[0x0b0b0d,.05,.34,0,7]},gl=(c,k=3,kind=0)=>[c,0,.5,k,kind];
@@ -75,6 +76,13 @@ function mag(K,b,a,o={}){K.add('mag',ext([[-.111,.040],[-.198,.040],[-.198,-.128
 function core(K,c,m){const g=at(-.0375,.085,-.052,0,PI/2,0),q=(e,s,x)=>K.add('core',e,s,g.clone().multiply(x||at()));q(turn([[.006,.0],[.006,.029],[.002,.031],[-.006,.031],[-.009,.028],[-.009,.021],[-.003,.019],[-.003,0]],36),m);q(sph(.0185,20,14),gl(c,2.5),at(0,0,-.006));for(let i=0;i<5;i++)q(tub([[.0255,0,-.007],[.021,0,-.019],[.010,0,-.0265]],.0024,8,7),m,at(0,0,0,0,0,i/5*TAU+.3));q(ring(.0105,.0022,20,8),m,at(0,0,-.0265));for(let i=0;i<6;i++)q(rod(0,-.0025,.0026,.0026,6,.0005),Z.steel,at(cos(i/6*TAU)*.0265,sin(i/6*TAU)*.0265,-.0068))}
 /* ── A nyolc fegyver ── */
 const GUN={
+ /* ezüst holdsarló a cső végén, benne lebegő holdkő; körülötte lassan forgó gyűrű a hold állásaival */
+ camp(K){const si=[0xc2ccd8,1,.24,0,1],bl=[0x2c3642,.92,.36,0,1],mo=gl(0xbcd4ff,2.4),pale=[0xdfe6f0,.1,.42,.10,4];frame(K,{b:Z.wood,p:Z.leather,a:bl,s:si,g:0xbcd4ff,k:1});mag(K,Z.leather,si,{g:0xa4c4ff});core(K,0xb8d4ff,si);
+  K.add('barrel',turn([[-.215,0],[-.215,.034],[-.222,.038],[-.250,.038],[-.256,.030],[-.470,.0245],[-.478,.030],[-.500,.030],[-.504,.022],[-.504,.014],[-.440,.014],[-.440,0]],40),bl,at(0,Y,0));for(const z of[-.268,-.330,-.392])K.add('barrel',turn([[z+.006,.025],[z+.006,.0335],[z-.006,.0325],[z-.006,.025]],36),si,at(0,Y,0));K.add('barrel',ext([[-.225,Y-.018],[-.225,Y-.058],[-.300,Y-.062],[-.430,Y-.046],[-.440,Y-.022]],.044,.008),Z.wood);for(const q of[-1,1])for(const z of[-.262,-.405])screw(K,'barrel',q,.0225,Y-.038,z,si,.0036);
+  /* sarló: két felfelé hajló, elvékonyodó szár */for(const s of[-1,1]){const P=[];for(let i=0;i<=9;i++){const a=-PI/2+s*(i/9*2.42);P.push([cos(a)*(.092-.010*i/9),Y+.006+sin(a)*(.092-.010*i/9),-.515-.030*sin(i/9*PI*.6)])}K.add('barrel',horn(P,.0165,.0016,30,12),si);const A=[[s*.030,Y-.020,-.47],[s*.075,Y+.002,-.50],[s*.118,Y+.052,-.50],[s*.128,Y+.108,-.485]];K.add('barrel',horn(A,.0070,.0012,18,8),[0xb8a07a,0,.6,0,2]);K.add('barrel',horn([[s*.098,Y+.026,-.50],[s*.112,Y+.028,-.535],[s*.116,Y+.050,-.565]],.0048,.0010,12,7),[0xb8a07a,0,.6,0,2])}
+  for(let i=0;i<3;i++){const a=i/3*TAU+PI/2;K.add('barrel',rod(0,-.052,.0030,.0022,8),si,at(cos(a)*.026,Y+sin(a)*.026,-.492).multiply(at(0,0,0,sin(a)*.42,-cos(a)*.42)))}
+  /* holdkő foglalatban */K.add('barrel',sph(.0250,26,18),mo,at(0,Y,-.552));K.add('barrel',turn([[-.540,.0262],[-.540,.0310],[-.545,.0330],[-.553,.0330],[-.557,.0300],[-.557,.0262]],40),si,at(0,Y,0));
+  /* forgó gyűrű: a hold állásai */K.add('mv',ring(.0560,.0030,56,8),si);K.add('mv',ring(.0630,.0014,56,6),si);for(let i=0;i<8;i++){const a=i/8*TAU,x=cos(a)*.0595,y=sin(a)*.0595;K.add('mv',sph(.0082,14,10),i%2?pale:gl(0xcfe0ff,1.5+.5*(i/2)),at(x,y,0,0,0,0,1,1,.6));K.add('mv',rod(.002,-.002,.0092,.0092,16,.0006),bl,at(x,y,.0035))}K.piv=[0,Y,-.532]},
  /* repedt templomi harang a cső végén, lengő nyelvvel, kötéllel és fajárommal */
  falu(K){const br=Z.bronze,bB=[0x9a6e34,1,.30,0,1];frame(K,{b:Z.iron,p:Z.wood,a:[0x4a4038,.9,.42,0,1],g:0xffb04a,k:1});mag(K,Z.wood,Z.iron,{f(){for(const y of[-.036,-.068])K.add('mag',rod(-.112,-.197,.0055,.0055,12),Z.brass,at(0,y,0,0,0,0,1))}});core(K,0xff8a20,Z.brass);
   K.add('barrel',turn([[-.215,0],[-.215,.038],[-.405,.036],[-.405,0]],36),Z.iron,at(0,Y,0));for(const z of[-.235,-.300]){K.add('barrel',turn([[z+.010,.036],[z+.010,.042],[z+.008,.0435],[z-.008,.0435],[z-.010,.042],[z-.010,.036]],36),[0x4a4038,.9,.40,0,1],at(0,Y,0));for(let i=0;i<8;i++)K.add('barrel',sph(.0036,8,6),Z.brass,at(cos(i/8*TAU+.4)*.0435,Y+sin(i/8*TAU+.4)*.0435,z))}
@@ -164,6 +172,7 @@ const GUN={
 /* ── Mozgás: lövéskor és nyugalomban ── */
 const mvR=(o,x,y,z)=>o.parts.mv?.rotation.set(x,y,z);
 const MOVE={
+ camp(o,dt,t,s){o.ro=(o.ro||0)+dt*(.35+11*Math.exp(-s*1.5));mvR(o,.10*sin(t*.8),.10*cos(t*.7),o.ro)},
  falu(o,dt,t,s){const e=Math.exp(-s*1.5);mvR(o,sin(s*13)*.30*e+sin(t*1.3)*.02,sin(s*11+.6)*.24*e+o.sw*.6,0)},
  laktanya(o,dt,t,s){o.ro=damp(o.ro||0,o.rt||0,7,dt);mvR(o,0,0,o.ro)},
  korhaz(o,dt,t,s,near){o.at=(o.at||0)-dt;if(o.at<0&&near){o.at=s<.5?.05:rnd(.10,.55);const a=o.arc;if(a)arc(o.parts.barrel,V(...a[0]),V(...a[1]),0x9fe8ff)}},

@@ -1,7 +1,7 @@
 // A pályák
 import {THREE,V,PI,sin,cos,abs,min,max,floor,hypot,lerp,clamp,rnd,srgb,Q} from './core.js';
 import {R,M,reseed,Builder,World,box,cyl,sph,cone,prism,ground,cards,surface,canvasTex,decals} from './world.js';
-import {templom} from './templom.js';import {castle} from './var.js';import {tetok} from './tetok.js';import {kunyho} from './kunyho.js';import {park} from './park.js';import {leaf} from './doors.js';
+import {templom} from './templom.js';import {castle} from './var.js';import {tetok} from './tetok.js';import {kunyho} from './kunyho.js';import {park} from './park.js';import {tabor,HOLD,PIC} from './tabor.js';import {leaf} from './doors.js';
 const W=THREE;
 function win(B,x,y,z,ry,w=.95,h=1.25,lit=0,o={}){const at=(a,b,c)=>{const v=V(a,0,c).applyAxisAngle(V(0,1,0),ry);return M(x+v.x,y+b,z+v.z,0,ry)};const fr=o.fr||'planks',c=o.c??0xb09a80;
   B.add(fr,box(w+.26,.1,.2),at(0,h/2+.07,.02),c).add(fr,box(.12,h+.1,.2),at(-w/2-.06,0,.02),c).add(fr,box(.12,h+.1,.2),at(w/2+.06,0,.02),c).add(o.sill||'stone',box(w+.4,.1,.3),at(0,-h/2-.06,.07),0xb8ac9c);
@@ -208,4 +208,7 @@ export const MAPS={
     B:{sun:[.45,.55,-.55],sc:0x9cb8ec,si:1.25,hc:0x4a628a,gc:0x34445e,hi:.85,env:.60,eS:.17,fc:0x121b2a,fs:0x1e2c42,den:.0125,hg:.05,exp:1.20,sh:0xc4d4fa,hi2:0xffeed8},nightAt:4,amb:['amb_night',.20],wind:.95,mus:{calm:'h_calm',boss:'h_boss'}},
   park:{n:'The Carnival',d:'Every light still burns and every ride still runs. Nobody is laughing.',build:park,sky:['qwantani_moonrise_puresky','qwantani_night_puresky'],sunU:.6,
     A:{sun:[.55,.40,-.62],sc:0xb8a8ee,si:1.9,hc:0x7a6aa8,gc:0x4a3040,hi:1.45,env:1.05,eS:.19,fc:0x241c34,fs:0x5a3a70,den:.0125,hg:.08,exp:1.35,sh:0xd0c4f8,hi2:0xffe8dc},
-    B:{sun:[.42,.60,-.55],sc:0x9a90e0,si:1.3,hc:0x4e4478,gc:0x34222e,hi:1.15,env:.75,eS:.22,fc:0x15101f,fs:0x3a2450,den:.0190,hg:.08,exp:1.42,sh:0xc8bcf4,hi2:0xffe4d6},nightAt:6,amb:['amb_night',.30],wind:.35,mus:{calm:'p_calm',boss:'p_boss'}}};
+    B:{sun:[.42,.60,-.55],sc:0x9a90e0,si:1.3,hc:0x4e4478,gc:0x34222e,hi:1.15,env:.75,eS:.22,fc:0x15101f,fs:0x3a2450,den:.0190,hg:.08,exp:1.42,sh:0xc8bcf4,hi2:0xffe4d6},nightAt:6,amb:['amb_night',.30],wind:.35,mus:{calm:'p_calm',boss:'p_boss'}},
+  camp:{n:'The Camp',pic:PIC,d:'Summer camp, midnight. A big lodge, a cold lake, and the campers never went home.',build:tabor,sky:['qwantani_night_puresky','qwantani_night_puresky'],sunU:.6,
+    A:{sun:HOLD,sc:0xa4c0f8,si:2.5,hc:0x6a86ba,gc:0x34383a,hi:2.2,env:1.7,eS:.115,st:[.62,.84,1.42],fc:0x101a2a,fs:0x1e3354,den:.0135,hg:.15,exp:1.46,sh:0xb8ccff,hi2:0xe2ecff},
+    B:{sun:HOLD,sc:0x98b6f2,si:2.1,hc:0x54709e,gc:0x282c2e,hi:1.75,env:1.4,eS:.090,st:[.60,.82,1.44],fc:0x0c1420,fs:0x182a46,den:.0195,hg:.14,exp:1.48,sh:0xb4c8fc,hi2:0xdfe9ff},nightAt:6,amb:['amb_night',.55],wind:.35,mus:{calm:'h_calm',boss:'h_boss'}}};

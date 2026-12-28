@@ -4,13 +4,16 @@ import {SAVE,save,ORDER,OPW} from './weapons.js';import {clamp} from './core.js'
 /* s: méretarány a modellhez */
 export const BREEDS=[
  {id:'shepherd',n:'German Shepherd',s:.98,p:'All-rounder',d:'Loyal, steady, never backs down.',b:{}},
- {id:'shiba',n:'Shiba Inu',s:.66,p:'Attacks 25% faster',d:'Small fox-faced fighter with a big opinion.',b:{cd:.75},m:['hs',150,'Land 150 headshot kills']},
- {id:'corgi',n:'Corgi',s:.60,p:'+15% points from its kills and yours',d:'Low to the ground, high on morale.',b:{pts:1.15},m:['bestw',10,'Reach wave 10 on any map']},
- {id:'chihuahua',n:'Chihuahua',s:.42,p:'Every bark makes nearby zombies flinch',d:'Pocket-sized rage.',b:{dmg:.75,cd:.7,fear:1},m:['knife',40,'Kill 40 zombies with the knife']},
- {id:'husky',n:'Siberian Husky',s:.92,p:'You both move 6% faster',d:'Howls at the bell. The bell howls back.',b:{spd:1.06},m:['w_laktanya',8,'Reach wave 8 in the Barracks']},
- {id:'rottweiler',n:'Rottweiler',s:1.02,p:'Bites for 50% more damage',d:'A quiet growl, then a very short fight.',b:{dmg:1.5,cd:1.1},m:['boss',3,'Kill 3 bosses']},
- {id:'golden',n:'Golden Retriever',s:.94,p:'Fetches power-ups for you',d:'Even the apocalypse is a good walk.',b:{fetch:1},m:['dogk',75,'Let your dog kill 75 zombies']},
- {id:'dalmatian',n:'Dalmatian',s:.95,p:'You heal 35% faster',d:'Raised at a fire station. Runs towards trouble.',b:{heal:1.35},m:['boom',60,'Kill 60 zombies with fire or explosions']}];
+ {id:'shiba',n:'Shiba Inu',s:.66,p:'Attacks 25% faster',d:'Small fox-faced fighter with a big opinion.',b:{cd:.75},m:['kat',40,'Cut down 40 zombies with the katana']},
+ {id:'corgi',n:'Corgi',s:.60,p:'+15% points from its kills and yours',d:'Low to the ground, high on morale.',b:{pts:1.15},m:['crawl',30,'Finish off 30 crawling zombies']},
+ {id:'chihuahua',n:'Chihuahua',s:.42,p:'Every bark makes nearby zombies flinch',d:'Pocket-sized rage.',b:{dmg:.75,cd:.7,fear:1},m:['brute',12,'Bring down 12 brutes']},
+ {id:'husky',n:'Siberian Husky',s:.92,p:'You both move 6% faster',d:'Howls at the bell. The bell howls back.',b:{spd:1.06},m:['k_cabin',120,'Kill 120 zombies in the snow at the Cabin']},
+ {id:'rottweiler',n:'Rottweiler',s:1.02,p:'Bites for 50% more damage',d:'A quiet growl, then a very short fight.',b:{dmg:1.5,cd:1.1},m:['arm',35,'Take down 35 armored zombies']},
+ {id:'golden',n:'Golden Retriever',s:.94,p:'Fetches power-ups for you',d:'Even the apocalypse is a good walk.',b:{fetch:1},m:['drop',25,'Pick up 25 power-ups']},
+ {id:'dalmatian',n:'Dalmatian',s:.95,p:'You heal 35% faster',d:'Raised at a fire station. Runs towards trouble.',b:{heal:1.35},m:['barrel',20,'Blow up 20 explosive barrels']},
+ {id:'coon',cat:1,n:'Maine Coon',s:.74,p:'You heal 25% faster and earn 10% more points',d:'A gentle giant with lynx ears. Purrs through the end of the world.',b:{heal:1.25,pts:1.10,cd:.9},m:['w_cabin',8,'Reach wave 8 in the Cabin']},
+ {id:'skog',cat:1,n:'Norwegian Forest Cat',s:.69,p:'You both move 5% faster, claws strike 30% faster',d:'The skogkatt of the old sagas. Snow, storm and zombies are all the same to it.',b:{spd:1.05,cd:.7,dmg:.85},m:['w_castle',8,'Reach wave 8 in the Castle']},
+ {id:'wild',cat:1,n:'European Wildcat',s:.67,p:'Fast, deep claws, and its hiss makes nearby zombies flinch',d:'Nobody tamed it. It chose you.',b:{dmg:1.25,cd:.65,fear:1},m:['dogk',150,'Let your companion kill 150 zombies']}];
 export const breed=id=>BREEDS.find(b=>b.id===id)||BREEDS[0];
 const st=()=>SAVE.st=SAVE.st||{};
 export const progress=b=>b.m?clamp(st()[b.m[0]]||0,0,b.m[1]):1;
@@ -18,7 +21,7 @@ export const owned=id=>id==='shepherd'||(SAVE.dogs||[]).includes(id);
 export const mine=()=>owned(SAVE.dog)?breed(SAVE.dog):BREEDS[0];
 let on=()=>{};export const onUnlock=f=>on=f;
 /* számlálók: n hozzáad, max a legnagyobbat tartja meg */
-export function count(k,n=1,max=false){if(count.off)return;const s=st();s[k]=max?Math.max(s[k]||0,n):(s[k]||0)+n;for(const b of BREEDS)if(b.m&&b.m[0]===k&&!owned(b.id)&&s[k]>=b.m[1])unlock(b.id);if(k.startsWith('w_')&&n>=OPW)onOp_(k.slice(2));check()}
+export function count(k,n=1,max=false){const s=st();s[k]=max?Math.max(s[k]||0,n):(s[k]||0)+n;for(const b of BREEDS)if(b.m&&b.m[0]===k&&!owned(b.id)&&s[k]>=b.m[1])unlock(b.id);if(k.startsWith('w_')&&n>=OPW)onOp_(k.slice(2));check()}
 /* új operátor nyílt meg egy pályán */
 let onOp_=()=>{};export const onOp=f=>onOp_=f;
 export function unlock(id){if(owned(id))return;(SAVE.dogs=SAVE.dogs||['shepherd']).push(id);save();on(breed(id))}

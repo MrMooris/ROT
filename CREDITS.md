@@ -9,6 +9,7 @@ ROT is built from free assets. Thank you to everyone who shared them.
 - Environment, props, skies: Poly Haven and ambientCG (CC0)
 - Weapon model bases: OpenGameArt (CC0)
 - Shrine lettering: Yuji Boku. Interface lettering: Saira (both SIL Open Font License)
+- Cat faces and coats: taken from photos on Wikimedia Commons, cropped, warped and recolored: "Old Maine Coon" by Mueller-rech.muenchen (CC BY-SA 3.0), "Trooper" by Spineback1 (CC BY-SA 4.0), "Titran's Velvet Blue" by Pieter & Renee Lanser (CC BY 2.0), "Maine Coon it is ..." by PrinceWhitemare (CC BY 2.0), "European wildcat 2018-06-21" by Mathias Appel (CC0), "Montsec gat fer" by Xavi Montfort via flamenc (CC BY-SA 3.0). These images are shared under CC BY-SA 4.0
 
 ## Code
 

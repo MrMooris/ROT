@@ -7,12 +7,14 @@ A realistic first-person zombie wave shooter that runs in the browser, alone or 
 ## What is in it
 
 - **Online co-op:** up to four players, with an invite link or a four-letter code, no account needed
-- **8 maps:** The Village, The Barracks, The Hospital, The Shrine, The Castle, The Rooftops, The Cabin, The Carnival
-- **13 operators:** eight of them unlock when you reach wave 10 on their own map
+- **9 maps:** The Village, The Barracks, The Hospital, The Shrine, The Castle, The Rooftops, The Cabin, The Carnival, The Camp
+- **12 operators:** nine of them unlock when you reach wave 10 on their own map
 - **Weapons:** upgradable guns, a knife, a katana and a knight sword with their own heavy attacks
 - **Heavy Hitter:** a secret weapon hidden in four pieces on every map
-- **Bosses** every five waves, a trader, perks, dogs, weather
-- **Progress:** 100 levels, ranks, achievements, personal bests
+- **Companions:** eight dogs and three cats. Look at yours and press F: sit, lie down, follow. Hold F to pet it
+- **Bosses** every five waves, a trader, perks, weather
+- **Progress:** 100 levels, then Prestige, ranks, achievements, personal bests
+- **Friends:** every player has an ID like `Name#1234`. Type it in under *Leaderboards*, *Friends* to follow someone
 
 ![Secret weapons](docs/secret-weapons.jpg)
 
@@ -46,7 +48,8 @@ It needs a browser with WebGL 2 and a dedicated graphics card is recommended.
 | Mouse | look, fire, aim |
 | Left Shift, Space | sprint, jump |
 | Q, E | lean |
-| F | use, buy, talk, pick up |
+| F | use, buy, talk, upgrade, pick up, command or pet your companion |
+| K | light the forge and assemble the Heavy Hitter at the upgrade station |
 | R, G, V | reload, grenade, quick melee |
 | 1 2 3, mouse wheel | switch weapon |
 | 4 | melee weapon |
@@ -57,7 +60,7 @@ Every key can be changed in *Settings*.
 
 ## Good to know
 
-- Your progress is saved in your own browser. The leaderboards show your scores and those of the players you have been in a squad with.
+- Your progress is saved in your own browser. The leaderboards show your scores and those of the friends you follow, once you have been in a squad with them.
 - `js/` holds the source code, `a/` holds the models, textures and sounds. The code uses [three.js](https://threejs.org), loaded from a CDN.
 
 ## Credits

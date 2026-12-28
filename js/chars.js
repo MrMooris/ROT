@@ -2,13 +2,13 @@
 import {THREE,V,PI,sin,cos,max,min,abs,random,damp,glb,json,tex,Q,depthOf,oneSkin} from './core.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {Clips,newPose,sample,blend,turn,apply,BONE} from './anim.js';
-import {OPS,opParts,zeroParts,foxParts,kitMat,tagMat,toonTag} from './ops.js';import {canvasTex} from './world.js';import {furMat} from './dog.js';
+import {OPS,opParts,zeroParts,foxParts,kitMat,tagMat,toonTag} from './ops.js';import {canvasTex} from './world.js';import {sleeveFor} from './ujj.js';import {furMat} from './dog.js';
 export const SKINS=[
  {id:'katona',n:'Soldier',d:'Woodland camo, helmet, plate carrier'},
  {id:'swat',n:'SWAT',d:'Black armor, balaclava, goggles'},
  {id:'rendor',n:'Police',d:'Navy uniform, ballistic vest, cap'},
- {id:'zero',n:'Zero',d:'Twin tails, braids, baggy pants, zero patience. White cat ears included.'},
- {id:'fox',n:'Rusty',d:'A fox mascot suit with a chest rig. Nobody knows who is inside.'},
+ {id:'zero',hid:1,n:'Zero',d:'Twin tails, braids, baggy pants, zero patience. White cat ears included.'},
+ {id:'fox',hid:1,n:'Rusty',d:'A fox mascot suit with a chest rig. Nobody knows who is inside.'},
  {id:'gazda',n:'Harrow',m:'Village',d:'Farmer from the Village. Sheepskin vest, shell belt and a lantern that never goes out.'},
  {id:'pancelos',n:'Bulwark',m:'Barracks',d:'Heavy armor from the Barracks. Built for bombs, happy with zombies.'},
  {id:'orvos',n:'Triage',m:'Hospital',d:'The last doctor of the Hospital. Respirator on, coat no longer white.'},
@@ -16,12 +16,13 @@ export const SKINS=[
  {id:'lovag',n:'Castellan',m:'Castle',d:'Keeper of the Castle. Great helm, plate and a crimson cape.'},
  {id:'futar',n:'Skyline',m:'Rooftops',d:'Courier of the Rooftops. Climbing harness, glowing mask, no fear of heights.'},
  {id:'vadasz',n:'Trapper',m:'Cabin',d:'Lives by the Cabin. Fur hat, snowshoes and a very big beard.'},
- {id:'bolond',n:'Jester',m:'Carnival',d:'The last act of the Carnival. Porcelain mask, throwing cards, bells you hear too late.'}];
+ {id:'bolond',n:'Jester',m:'Carnival',d:'The last act of the Carnival. Porcelain mask, throwing cards, bells you hear too late.'},
+ {id:'cserkesz',n:'Lodestar',m:'Camp',d:'Last scoutmaster of the Camp. Every badge earned, every trail walked, one troop short.'}];
 /* melyik pálya 10. hulláma nyitja meg */
-{const U={gazda:'falu',pancelos:'laktanya',orvos:'korhaz',ronin:'templom',lovag:'castle',futar:'city',vadasz:'cabin',bolond:'park'};for(const s of SKINS)s.u=U[s.id]||null}
+{const U={gazda:'falu',pancelos:'laktanya',orvos:'korhaz',ronin:'templom',lovag:'castle',futar:'city',vadasz:'cabin',bolond:'park',cserkesz:'camp'};for(const s of SKINS)s.u=U[s.id]||null}
 const HP_={katona:['glovet','boots','vest_kat','tag_kat','helm_kat','gog_kat','lens_kat'],swat:['gloveb','bootsb','mask_swat','vest_swat','tag_swat','helm_swat','gog_swat','lens_swat'],rendor:['gloveb','bootsb','vest_rend','tag_rend','helm_rend','tag_cap','hair','lens_rend']};
 /* első személyű kéz és ruhaujj */
-export const ARM={katona:{glove:0xb9a57c,sleeve:'camo'},swat:{glove:0x4a4c52,sleeve:0x24262b},rendor:{glove:0x44464c,sleeve:0x2a3246},zero:{skin:0xfbdccd},fox:{fur:0x2a2422},bolond:{glove:0x3a3048,sleeve:0x4a2a78},gazda:{glove:0x8a5c34,sleeve:0x6a2a1e},pancelos:{glove:0x4a4d44,sleeve:0x565a40},orvos:{glove:0x4aa8c0,sleeve:0xb4b2a8},ronin:{glove:0x2c2c34,sleeve:0x1c2030},lovag:{glove:0x8c9096,sleeve:0x7a7d84},futar:{glove:0x2c3036,sleeve:0x3a4450},vadasz:{glove:0x7a4c2a,sleeve:0x7a6238}};
+export const ARM={katona:{glove:0xb9a57c,sleeve:'camo'},swat:{glove:0x4a4c52,sleeve:0x24262b},rendor:{glove:0x44464c,sleeve:0x2a3246},zero:{skin:0xfbdccd},fox:{fur:0x2a2422},bolond:{glove:0x3a3048,sleeve:0x4a2a78},gazda:{glove:0x8a5c34,sleeve:0x6a2a1e},pancelos:{glove:0x4a4d44,sleeve:0x565a40},orvos:{glove:0x2f8f9a,sleeve:0xb4b2a8},ronin:{glove:0x2c2c34,sleeve:0x1c2030},lovag:{glove:0x8c9096,sleeve:0x7a7d84},futar:{glove:0x2c3036,sleeve:0x3a4450},vadasz:{glove:0x7a4c2a,sleeve:0x7a6238},cserkesz:{glove:0x8a6238,sleeve:0x7c6e45}};
 const T=(n,s)=>tex('t/'+n+'.webp',{s,flip:false}),M={};let clips;
 export const cat=id=>id==='zero',rigOf=id=>cat(id)?'c':'h';
 export async function loadSkin(id){if(!clips){clips=new Clips(await json('anim.json'))}return glb(id==='fox'?'ch_f.glb':rigOf(id)==='c'?'ch_c.glb':'ch_h.glb')}
@@ -48,7 +49,7 @@ function mats(id){if(M[id])return M[id];if(id==='fox')return M.fox={fur:furMat(0
 /* bunda: egymásra rakott, egyre ritkuló héjak */
 function foxFur(z,m){const g=m.geometry,c=g.attributes.color;if(!g.attributes.furl){const n=c.count,a=new Float32Array(n),q=new Float32Array(n*3);for(let i=0;i<n;i++){a[i]=c.getW(i);q[i*3]=c.getX(i);q[i*3+1]=c.getY(i);q[i*3+2]=c.getZ(i)}g.setAttribute('color',new THREE.BufferAttribute(q,3));g.setAttribute('furl',new THREE.BufferAttribute(a,1))}z.fur=m}
 function foxShells(z){const m=z.fur;z.fur=null;z.shl=[];const n=[5,8,11][Q.level];for(let i=1;i<=n;i++){const s=new THREE.SkinnedMesh(m.geometry,furMat(i/n,1.75));s.bind(m.skeleton,m.bindMatrix);s.frustumCulled=false;s.receiveShadow=true;m.parent.add(s);z.shl.push(s);z.meshes.push(s)}}
-export function makeChar(src,id){if(!SKINS.some(s=>s.id===id))id='katona';const o=clone(src.scene);oneSkin(o);const z={id,o,root:new THREE.Group(),bones:[],pose:newPose(),p2:newPose(),p3:newPose(),rig:clips.rigs[rigOf(id)],tail:[],ears:{},meshes:[]};z.root.add(o);const m=id==='zero'?catMats():mats(id),op=OPS[id],on=op?[op.glove[0],...op.keep]:[];const add=[],hang=(par,L)=>{const sk=par.skeleton;for(const[n,g,mt]of L){const s=new THREE.SkinnedMesh(g,mt);s.name=n;s.bind(sk,par.bindMatrix);s.position.copy(par.position);s.quaternion.copy(par.quaternion);s.scale.copy(par.scale);par.parent.add(s);s.userData.op=1}};if(id==='fox'){const g=foxParts(src);o.getObjectByName('gear').removeFromParent();hang(o.getObjectByName('fur'),Object.keys(g).map(k=>[k,g[k],k==='tag'?tagMat():kitMat()]))}if(cat(id)){const g=zeroParts(src);hang(o.getObjectByName('bodyz'),Object.keys(g).map(k=>[k,g[k],k==='tag'?m.tag:m.def]));z.fm=m}if(op){const L=[];o.traverse(q=>{if(q.isMesh&&!['body','eyes',...on].includes(q.name))L.push(q)});for(const q of L)q.removeFromParent();hang(o.getObjectByName('body'),opParts(id,src,T,m.lens))}
+export function makeChar(src,id){if(!SKINS.some(s=>s.id===id)&&!OPS[id]?.npc)id='katona';const o=clone(src.scene);oneSkin(o);const z={id,o,root:new THREE.Group(),bones:[],pose:newPose(),p2:newPose(),p3:newPose(),rig:clips.rigs[rigOf(id)],tail:[],ears:{},meshes:[]};z.root.add(o);const m=id==='zero'?catMats():mats(id),op=OPS[id],on=op?[op.glove[0],...op.keep]:[];const add=[],hang=(par,L)=>{const sk=par.skeleton;for(const[n,g,mt]of L){const s=new THREE.SkinnedMesh(g,mt);s.name=n;s.bind(sk,par.bindMatrix);s.position.copy(par.position);s.quaternion.copy(par.quaternion);s.scale.copy(par.scale);par.parent.add(s);s.userData.op=1}};if(id==='fox'){const g=foxParts(src);o.getObjectByName('gear').removeFromParent();hang(o.getObjectByName('fur'),Object.keys(g).map(k=>[k,g[k],k==='tag'?tagMat():kitMat()]))}if(cat(id)){const g=zeroParts(src);hang(o.getObjectByName('bodyz'),Object.keys(g).map(k=>[k,g[k],k==='tag'?m.tag:m.def]));z.fm=m}if(op){const L=[];o.traverse(q=>{if(q.isMesh&&!['body','eyes',...on].includes(q.name))L.push(q)});for(const q of L)q.removeFromParent();hang(o.getObjectByName('body'),opParts(id,src,T,m.lens))}
   o.traverse(q=>{if(BONE[q.name]!=null&&!q.isMesh)z.bones[BONE[q.name]]=q;if(/^tail\d/.test(q.name)&&!q.isMesh)z.tail.push(q);if(/^ear[lr]$/.test(q.name)&&!q.isMesh)z.ears[q.name]=q;if(/^(tw|br)[lr]\d$/.test(q.name)&&!q.isMesh)(z.hs=z.hs||{})[q.name]=q;if(!q.isMesh)return;q.frustumCulled=false;if(q.isSkinnedMesh)q.customDepthMaterial=depthOf('s');if(id==='fox'){q.castShadow=q.receiveShadow=true;if(q.userData.op){z.meshes.push(q);return}q.material=m[q.name];if(q.name==='fur')foxFur(z,q);if(q.name==='eyes')q.castShadow=false;z.meshes.push(q);return}q.castShadow=q.receiveShadow=true;const n=q.name;if(cat(id)){if(q.userData.op){q.receiveShadow=false;if(m.outs[n])add.push(q);z.meshes.push(q);return}q.material=m[n]||m.def;if(n==='face2')z.face=q;else if(m.outs[n])add.push(q);q.receiveShadow=false}else{if(q.userData.op){if(n==='tag'||n==='glow')q.castShadow=false}else q.material=n===op.glove[0]?m.glove:m[n]||(n.startsWith('lens')?M.lens:m.vc);if(n==='eyes')q.castShadow=false}z.meshes.push(q)});z.tail.sort((a,b)=>a.name<b.name?-1:1);if(cat(id))z.bones[BONE.head].scale.setScalar(1.04);
   if(z.fur)foxShells(z);for(const q of add){const s=new THREE.SkinnedMesh(q.geometry,m.outs[q.name]);s.bind(q.skeleton,q.bindMatrix);s.frustumCulled=false;q.parent.add(s);z.meshes.push(s)}return z}
 function catMats(){if(M.cat)return M.cat;const gd=new Uint8Array(256);for(let i=0;i<64;i++){const u=max(0,min(1,(i/63-.44)/.17)),v=130+125*u*u*(3-2*u);gd.set([v,v,v,255],i*4)}const g=new THREE.DataTexture(gd,64,1);g.minFilter=g.magFilter=THREE.LinearFilter;g.needsUpdate=true;
@@ -61,9 +62,9 @@ export function pawMats(vm=false){const k=vm?'pawV':'paw';if(M[k])return M[k];co
 uniform float uH;varying vec3 vR;float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 q=vR*vec3(560.,560.,380.);float n=h31(floor(q)),c=h31(floor(vR*90.)+7.);if(uH>0.&&n*.75+c*.3<uH*1.02)discard;diffuseColor.rgb*=mix(.40,1.35,uH)*(.75+.5*n)*(.85+.3*c);}`)};m.customProgramCacheKey=()=>'paw';L.push(m)}return M[k]=L}
 /* a fegyvert fogó kezek anyaga */
-export function gripMats(id,vw){if(id==='fox')return pawMats();if(cat(id)){const m=catMats();return[m.skin,m.outs.bodyz]}const k='grip_'+id;if(!M[k]){const m=M[k]=vw.hm.clone();m.map=T0('glove2_d',1);m.normalMap=T0('glove2_n');m.roughnessMap=null;m.roughness=.85;m.normalScale.set(1.3,-1.3);m.color.set(id==='katona'?0xc2a878:{gazda:0x8a5c34,orvos:0x58b4cc,lovag:0x9a9ea4,vadasz:0x8a5a34,pancelos:0x55584c}[id]||0x55575c)}return[M[k]]}
+export function gripMats(id,vw){if(id==='fox')return pawMats();if(cat(id)){const m=catMats();return[m.skin,m.outs.bodyz]}const k='grip_'+id;if(!M[k]){const m=M[k]=vw.hm.clone();m.map=T0('glove2_d',1);m.normalMap=T0('glove2_n');m.roughnessMap=null;m.roughness=.85;m.normalScale.set(1.3,-1.3);m.color.set(id==='katona'?0xc2a878:{gazda:0x8a5c34,orvos:0x58b4cc,lovag:0x9a9ea4,vadasz:0x8a5a34,pancelos:0x55584c,cserkesz:0x94683c}[id]||0x55575c)}return[M[k]]}
 /* Első személyű kéz és ruhaujj színe */
-export function dress(vw,id){const a=ARM[id]||ARM.katona,h=vw.hm,s=vw.sm;if(!h)return;vw.skin=id;const b=!!a.skin;const HS=vw.hs||[vw.L,vw.R];if(vw.L)for(const q of HS)q.paw(a.fur?pawMats(true):null);if(a.fur){for(const q of HS)if(q){q.bare=1.12;q.key=''}return}h.map=T0(b?'skin_d':'glove2_d',1);h.normalMap=T0(b?'skin_n':'glove2_n');h.color.set(b?0xffd9c8:a.glove).multiplyScalar(b?.17:.62);if(h.userData.u)h.userData.u.uSk.value=b?1:0;h.roughnessMap=null;h.roughness=b?.50:.88;h.normalScale.set(b?.8:1.5,b?-.8:-1.5);if(vw.L)for(const q of HS){q.bare=b?.84:0;q.key=''}s.map=a.sleeve==='camo'?T0('sleeve_d',1):null;s.color.set(a.sleeve==='camo'?0xffffff:a.sleeve||0xffffff);if(a.sleeve!=='camo')s.color.multiplyScalar(id==='rendor'?.42:.6);h.needsUpdate=s.needsUpdate=true}
+export function dress(vw,id){const a=ARM[id]||ARM.katona,h=vw.hm;if(!h)return;vw.skin=id;const b=!!a.skin,S=sleeveFor(ARM[id]?id:'katona'),HS=vw.hs||[vw.L,vw.R];if(vw.L)for(const q of HS){q.paw(a.fur?pawMats(true):null);q.wear(S)}if(a.fur){for(const q of HS)if(q){q.bare=1.12;q.key=''}return}h.map=T0(b?'skin_d':'glove2_d',1);h.normalMap=T0(b?'skin_n':'glove2_n');h.color.set(b?0xffd9c8:a.glove).multiplyScalar(b?.17:.80);if(h.userData.u)h.userData.u.uSk.value=b?1:0;h.roughnessMap=null;h.roughness=b?.50:.88;h.normalScale.set(b?.8:1.5,b?-.8:-1.5);if(vw.L)for(const q of HS){q.bare=0;q.key=''}h.needsUpdate=true}
 const T0=(n,s)=>tex('t/'+n+'.webp',{s,flip:false});
 /* Karakterválasztó: külön jelenet */
 let ps=null,pz=null,pid='',want='',pt=0;const pc=new THREE.PerspectiveCamera(26,1,.05,30);
@@ -93,9 +94,10 @@ const GEST={
  radio:{d:3.6,L:[.135,1.385,.185,1,-.9,.1,-.7],h:[.30,.16,.14]},
  watch:{d:3.2,L:[-.02,1.215,.310,1,-.5,.2,-.9],h:[-.05,.46,0]},
  brim:{d:2.6,R:[.055,1.685,.215,1,-.5,.3,-.8],h:[0,.12,0],n:1},
+ salute:{d:3,R:[.150,1.690,.165,1,-.45,.1,-.9],h:[0,-.02,0]},
  mask:{d:2.8,R:[.050,1.540,.215,1,-.6,.2,-.7],h:[-.06,.05,-.05]},
  neck:{d:3.4,h:[0,.10,.26],roll:1},
- hilt:{d:7,L:[.215,1.055,.235,1,.1,-.8,-.2]},
+ hilt:{d:7,L:[.215,1.055,.235,1,.1,-.8,-.2]},saya:{d:7,L:[.205,1.085,.165,1,.2,-.7,-.2]},
  fist:{d:2.8,L:[.045,1.225,.285,1,-.4,.1,-.6],R:[.050,1.240,.300,1,-.4,.1,-.6],h:[0,.22,0],pump:1},
  wave:{d:3.4,R:[.42,1.660,.140,1,-.5,-.1,.2],h:[-.22,-.06,-.12],wav:1},
  shy:{d:4.6,R:[.085,1.500,.190,1,-.8,.2,-.6],h:[.20,.06,.16]},
@@ -103,9 +105,9 @@ const GEST={
  hips:{d:6,L:[.205,1.010,.060,1,.1,-.5,-.5],R:[.205,1.010,.060,1,.1,-.5,-.5]},
  back:{d:3.6,R:[.120,1.490,-.075,1,.9,.3,.2],h:[.25,-.05,-.1]}};
 /* ki hogyan áll: nyugalmi kéztávolság és a saját mozdulatai */
-const WHO={katona:['vest','radio','watch','neck'],swat:['vest','watch','radio','fist'],rendor:['belt','radio','brim','hips'],zero:['shy','stretch','hips','wave'],fox:['wave','hips','fist','stretch'],gazda:['belt','brim','neck','watch'],pancelos:['fist','neck','vest','radio'],orvos:['mask','watch','radio','hips'],ronin:['hilt','belt','hilt','watch'],lovag:['hilt','fist','neck','belt'],futar:['hips','watch','back','stretch'],bolond:['wave','brim','fist','hips'],vadasz:['belt','brim','fist','back']},WIDE={bolond:.02,pancelos:.055,vadasz:.045,lovag:.05,orvos:.035,zero:-.01,fox:.05,ronin:.04};
+const WHO={pestis:['belt'],katona:['vest','radio','watch','neck'],swat:['vest','watch','radio','fist'],rendor:['belt','radio','brim','hips'],zero:['shy','stretch','hips','wave'],fox:['wave','hips','fist','stretch'],gazda:['belt','brim','neck','watch'],pancelos:['fist','neck','vest','radio'],orvos:['mask','watch','radio','hips'],ronin:['saya','belt','saya','watch'],lovag:['hilt','fist','neck','belt'],futar:['hips','watch','back','stretch'],bolond:['wave','brim','fist','hips'],vadasz:['belt','brim','fist','back'],cserkesz:['salute','belt','watch','neck']},WIDE={bolond:.02,pancelos:.055,vadasz:.045,lovag:.05,orvos:.035,zero:-.01,fox:.05,ronin:.075};
 /* melyik mozdulat megy most és mennyire: 0..1 */
-const WHOG={katona:['radio','gun','neck'],swat:['gun','radio','neck'],rendor:['radio','brim','gun'],zero:['shy','gun','wave'],fox:['wave','gun','neck'],gazda:['brim','gun','neck'],pancelos:['gun','neck','radio'],orvos:['mask','gun','radio'],ronin:['gun'],lovag:['gun','neck','brim'],futar:['radio','back','gun'],bolond:['wave','gun','neck'],vadasz:['brim','neck','gun']};
+const WHOG={katona:['radio','gun','neck'],swat:['gun','radio','neck'],rendor:['radio','brim','gun'],zero:['shy','gun','wave'],fox:['wave','gun','neck'],gazda:['brim','gun','neck'],pancelos:['gun','neck','radio'],orvos:['mask','gun','radio'],ronin:['gun'],lovag:['gun','neck','brim'],futar:['radio','back','gun'],bolond:['wave','gun','neck'],vadasz:['brim','neck','gun'],cserkesz:['salute','gun','neck']};
 export function gesture(id,t,gap=5.5,arm=false){const L=(arm?WHOG:WHO)[id]||WHO.katona;let T=0;for(const g of L)T+=GEST[g].d+gap;let u=((t%T)+T)%T;for(const g of L){const G=GEST[g];if(u<G.d){return{g:G,w:sm(u/.75)*sm((G.d-u)/.75),u}}u-=G.d+gap;if(u<0)return{g:null,w:0,u:0}}return{g:null,w:0,u:0}}
 /* az állkapocs a fejjel együtt fordul, különben szétnyílik a száj */
 export const jaw=p=>{for(let k=0;k<4;k++)p.q[BONE.jaw*4+k]=p.q[BONE.head*4+k]};
